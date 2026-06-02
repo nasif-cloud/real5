@@ -9,7 +9,13 @@ Formatting rules
   - Custom Discord emoji: `<:name:123456789012345678>` or `<a:name:123456789012345678>` (must include both name and ID, no surrounding whitespace).
   - Unicode emoji: any standard unicode character/string (e.g. `🎴`, `🔹`).
 - Do not include commas, trailing comments, or extra quoting inside the emoji string. Example: `emoji: "<:Luffy:1492353158960124037>"`.
+- Emoji strings must not contain leading or trailing whitespace. A whitespace-only emoji string is treated as missing.
 - If the card has attribute `BASE` and no custom `emoji` is provided, the ingestion will automatically assign the global BASE fallback symbol `•`.
+
+Character name and capitalization rules
+- `character` fields must use proper title-case capitalization consistent with the One Piece source material (e.g. `"Monkey D. Luffy"` not `"monkey d. luffy"`).
+- Do not change the capitalization of an existing `character` name without updating all alias entries to match.
+- Aliases in the `alias` array should be fully lower-case strings to support case-insensitive lookup.
 
 Best practices
 - Prefer custom Discord emoji with IDs only when the emoji is hosted in a server the bot has access to. Otherwise use a unicode fallback.

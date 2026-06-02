@@ -1049,20 +1049,23 @@ function clearUserState(userId) {
   }
 }
 
-// Build a select menu of top-10 recommended cards for the draft picker
-// Uses base def stats for sorting to avoid expensive O(N²) boost resolution
-async function buildRecommendedCardSelect(pickerUserId, rankRestriction) {
-  let cards = [];
-  try {
-    const pickerUser = await User.findOne({ userId: pickerUserId }, 'ownedCards');
-    if (pickerUser && pickerUser.ownedCards && pickerUser.ownedCards.length > 0) {
-      cards = pickerUser.ownedCards.map(entry => {
-        const def = cardDefs.find(c => c.id === entry.cardId);
-        if (!def) return null;
-        return { def, userEntry: entry };
-      }).filter(Boolean);
-    }
-  } catch (e) {}
+// Build a select menu of top-10 recommended cards for the draft picker.
+// Accepts an optional pre-loaded pool (array of {def, userEntry}) to avoid DB queries on every pick.
+async function buildRecommendedCardSelect(pickerUserId, rankRestriction, pool = null) {
+  let cards = pool;
+  if (!cards) {
+    cards = [];
+    try {
+      const pickerUser = await User.findOne({ userId: pickerUserId }, 'ownedCards');
+      if (pickerUser && pickerUser.ownedCards && pickerUser.ownedCards.length > 0) {
+        cards = pickerUser.ownedCards.map(entry => {
+          const def = cardDefs.find(c => c.id === entry.cardId);
+          if (!def) return null;
+          return { def, userEntry: entry };
+        }).filter(Boolean);
+      }
+    } catch (e) {}
+  }
   if (rankRestriction) {
     cards = cards.filter(c => (c.def.rank || '').toUpperCase() === rankRestriction.toUpperCase());
   }
@@ -1078,6 +1081,13 @@ async function buildRecommendedCardSelect(pickerUserId, rankRestriction) {
     const star = c.userEntry?.starLevel || 0;
     const description = `${c.def.rank || '?'} | Lv.${lv} S${star}`.slice(0, 100);
     const option = { label, value: String(c.def.id).slice(0, 100), description };
+    // Inline emoji for custom Discord emoji (renders in the dropdown)
+    if (c.def.emoji && typeof c.def.emoji === 'string') {
+      const customMatch = c.def.emoji.match(/^<a?:(\w+):(\d+)>$/);
+      if (customMatch) {
+        option.emoji = { name: customMatch[1], id: customMatch[2] };
+      }
+    }
     return option;
   });
   return new ActionRowBuilder().addComponents(
@@ -1122,6 +1132,20 @@ async function startStratDraft(pending, interaction) {
 
   if (pending && pending.rankRestriction) draftState.rankRestriction = pending.rankRestriction;
 
+  // Pre-load card pools for both players once to avoid repeated DB queries on every pick
+  draftState.poolCache = new Map();
+  for (const [, pId] of [['player1', pending.player1Id], ['player2', pending.player2Id]]) {
+    try {
+      const u = await User.findOne({ userId: pId }, 'ownedCards');
+      if (u && u.ownedCards) {
+        draftState.poolCache.set(pId, u.ownedCards.map(entry => {
+          const def = cardDefs.find(c => c.id === entry.cardId);
+          return def ? { def, userEntry: entry } : null;
+        }).filter(Boolean));
+      }
+    } catch (e) {}
+  }
+
   const draftTitle = draftState.rankRestriction ? `${draftState.rankRestriction} RANK Duel | Draft` : 'STRAT Duel | Draft';
   const rankNote = draftState.rankRestriction ? `\n\n-# ${draftState.rankRestriction} rank cards only` : '';
 
@@ -1146,7 +1170,7 @@ async function startStratDraft(pending, interaction) {
       .setStyle(ButtonStyle.Secondary)
   );
   const components = [buttonRow];
-  const recRow = await buildRecommendedCardSelect(nextPickerId, draftState.rankRestriction || null);
+  const recRow = await buildRecommendedCardSelect(nextPickerId, draftState.rankRestriction || null, draftState.poolCache.get(nextPickerId) || null);
   if (recRow) components.push(recRow);
 
   const draftMsg = await interaction.channel.send({ embeds: [embed], components });
@@ -1340,7 +1364,7 @@ async function handleStratModalSubmit(interaction) {
       .setStyle(ButtonStyle.Secondary)
   );
   const components = [buttonRow];
-  const recRow = await buildRecommendedCardSelect(nextPickerId, draft.rankRestriction || null);
+  const recRow = await buildRecommendedCardSelect(nextPickerId, draft.rankRestriction || null, draft.poolCache?.get(nextPickerId) || null);
   if (recRow) components.push(recRow);
 
   try {
@@ -1428,7 +1452,7 @@ async function handleStratPick(interaction) {
       .setStyle(ButtonStyle.Secondary)
   );
   const components = [buttonRow];
-  const recRow = await buildRecommendedCardSelect(nextPickerId, draft.rankRestriction || null);
+  const recRow = await buildRecommendedCardSelect(nextPickerId, draft.rankRestriction || null, draft.poolCache?.get(nextPickerId) || null);
   if (recRow) components.push(recRow);
 
   try {

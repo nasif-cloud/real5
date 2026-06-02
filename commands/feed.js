@@ -4,6 +4,7 @@ const { levelers } = require('../data/levelers');
 const { findBestOwnedCard, parseCardAttributes } = require('../utils/cards');
 const { applyDefaultEmbedStyle } = require('../utils/embedStyle');
 const { getMaxLevelForRank } = require('../utils/starLevel');
+const { applyXpWithLevelBreak } = require('../utils/levelBreak');
 
 // Fuzzy search for levelers - find exact name match first, then partial
 function searchLevelers(query) {
@@ -181,14 +182,15 @@ module.exports = {
       const maxLevel = getMaxLevelForRank(card.rank);
       const currentXp = Number(ownedCard.xp) || 0;
       const currentLevel = Number(ownedCard.level) || 1;
-      if (currentLevel >= maxLevel) {
+      const hasLevelBreak = Array.isArray(user.levelBreaks) && user.levelBreaks.includes(card.character);
+      if (currentLevel >= maxLevel && !hasLevelBreak) {
         const reply = `${card.character} is already at max level.`;
         if (message) return message.reply(reply);
         return interaction.reply({ content: reply, flags: 64 });
       }
 
-      // XP needed to reach max level (discrete 100 XP per level)
-      let xpNeeded = ((maxLevel - currentLevel) * 100) - currentXp;
+      // XP needed to reach next cap. Level break users consume all available levelers.
+      let xpNeeded = hasLevelBreak ? Number.MAX_SAFE_INTEGER : ((maxLevel - currentLevel) * 100) - currentXp;
 
       for (const def of defsToUse) {
         if (xpNeeded <= 0) break;
@@ -230,11 +232,10 @@ module.exports = {
         return interaction.reply({ content: reply, flags: 64 });
       }
 
-      // Apply XP
-      const total = currentXp + totalXp;
-      const levelsGained = Math.floor(total / 100);
-      ownedCard.level = Math.min(maxLevel, currentLevel + levelsGained);
-      ownedCard.xp = ownedCard.level >= maxLevel ? 0 : total % 100;
+      // Apply XP (with level break scaling for beyond-max levels)
+      const result = applyXpWithLevelBreak(currentLevel, currentXp, totalXp, maxLevel, hasLevelBreak);
+      ownedCard.level = result.level;
+      ownedCard.xp = result.xp;
 
       // Clean up consumed items
       user.items = (user.items || []).filter(i => i.quantity > 0);
@@ -266,15 +267,15 @@ module.exports = {
       xpGain = Number(leveler.xp || 0) * amount;
     }
 
-    // Add XP with level cap enforcement
+    // Add XP with level cap enforcement (level break users can go beyond max)
     const currentXp = Number(ownedCard.xp) || 0;
     const currentLevel = Number(ownedCard.level) || 1;
     const normalizedXpGain = Number(xpGain) || 0;
-    const totalXp = currentXp + normalizedXpGain;
-    const levels = Math.floor(totalXp / 100);
     const maxLevel = getMaxLevelForRank(card.rank);
-    ownedCard.level = Math.min(maxLevel, currentLevel + levels);
-    ownedCard.xp = ownedCard.level >= maxLevel ? 0 : totalXp % 100;
+    const hasLevelBreak = Array.isArray(user.levelBreaks) && user.levelBreaks.includes(card.character);
+    const result = applyXpWithLevelBreak(currentLevel, currentXp, normalizedXpGain, maxLevel, hasLevelBreak);
+    ownedCard.level = result.level;
+    ownedCard.xp = result.xp;
 
     // Remove items
     item.quantity -= amount;

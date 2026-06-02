@@ -269,10 +269,19 @@ function flattenCards(groupedData) {
           if (card.attribute === 'BASE') flatCard.emoji = BASE_FALLBACK_EMOJI;
           else flatCard.emoji = getAttributeEmoji(card);
         }
-        // Normalize emoji string and ensure special cases like Dorry/Broggy retain icons
-        if (flatCard.emoji && typeof flatCard.emoji === 'string') flatCard.emoji = flatCard.emoji.trim();
-        if ((!flatCard.emoji || flatCard.emoji === '•') && /dorry|broggy/i.test(character)) {
-          flatCard.emoji = (card.emoji && String(card.emoji).trim()) || (card.attribute === 'BASE' ? BASE_FALLBACK_EMOJI : getAttributeEmoji(card));
+        // Normalize emoji string: trim whitespace, treat whitespace-only as missing
+        if (flatCard.emoji && typeof flatCard.emoji === 'string') {
+          flatCard.emoji = flatCard.emoji.trim() || null;
+        }
+        // Fallback for missing/invalid emoji after normalization
+        if (!flatCard.emoji || flatCard.emoji === '•') {
+          if (card.emoji && String(card.emoji).trim()) {
+            flatCard.emoji = String(card.emoji).trim();
+          } else if (card.attribute === 'BASE') {
+            flatCard.emoji = BASE_FALLBACK_EMOJI;
+          } else if (card.attribute && !isArtifact) {
+            flatCard.emoji = getAttributeEmoji(card);
+          }
         }
         if (card.boost) flatCard.boost = card.boost;
         if (card.artifact) flatCard.artifact = card.artifact;

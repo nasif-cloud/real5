@@ -158,6 +158,45 @@ async function execute({ message, args }) {
         return message.reply(`Added ${matches.length} cards from faculty ${facultyQuery} to <@${targetId}>`);
       }
 
+      if (type === 'all') {
+        // syntax: op owner give all <character name> <@user>
+        const mention = args[args.length - 1];
+        targetId = parseMention(mention);
+        const characterQuery = args.slice(2, -1).join(' ');
+        if (!characterQuery || !targetId) return message.reply('Usage: op owner give all <character name> <@user>');
+        const { cards: allCards } = require('../data/cards');
+        const q = characterQuery.toLowerCase();
+        const matches = allCards.filter(c =>
+          !c.artifact && !c.ship && (
+            c.character.toLowerCase() === q ||
+            c.character.toLowerCase().includes(q) ||
+            (Array.isArray(c.alias) && c.alias.some(a => a.toLowerCase().includes(q)))
+          )
+        );
+        if (!matches.length) return message.reply(`No cards found for character "${characterQuery}".`);
+        const characterNames = [...new Set(matches.map(c => c.character))];
+        let target = await User.findOne({ userId: targetId });
+        if (!target) return message.reply('Target user does not have an account.');
+        target.ownedCards = target.ownedCards || [];
+        let added = 0;
+        for (const def of matches) {
+          if (!target.ownedCards.some(e => e.cardId === def.id)) {
+            target.ownedCards.push({ cardId: def.id, level: 1, xp: 0 });
+            added++;
+          }
+          if (!target.history.includes(def.id)) target.history.push(def.id);
+        }
+        try {
+          const { checkAndGrantLevelBreaks, sendLevelBreakDM } = require('../utils/levelBreak');
+          const newBreaks = checkAndGrantLevelBreaks(target);
+          if (newBreaks.length && global.client) {
+            sendLevelBreakDM(global.client, targetId, newBreaks).catch(() => {});
+          }
+        } catch (e) { console.error('Level break check after give all failed:', e); }
+        await target.save();
+        return message.reply(`Added ${added} card(s) for **${characterNames.join(', ')}** to <@${targetId}>'s collection.`);
+      }
+
       if (type === 'memerod') {
         const mention = args[2];
         targetId = parseMention(mention);

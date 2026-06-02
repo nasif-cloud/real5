@@ -713,6 +713,22 @@ module.exports = {
       session.snapshot = snapshot;
       session.beli = offered.amount;
     }
+    // beli ↔ beli (currency swap between players)
+    else if (offered.kind === 'beli' && requested.kind === 'beli') {
+      if ((initiator.balance || 0) < offered.amount) {
+        const r = `You do not have ¥${offered.amount.toLocaleString()}.`;
+        if (message) return message.reply(r);
+        return interaction.reply({ content: r, ephemeral: true });
+      }
+      if ((target.balance || 0) < requested.amount) {
+        const r = `Target does not have ¥${requested.amount.toLocaleString()}.`;
+        if (message) return message.reply(r);
+        return interaction.reply({ content: r, ephemeral: true });
+      }
+      session.type = 'beli_for_beli';
+      session.offeredBeli = offered.amount;
+      session.requestedBeli = requested.amount;
+    }
     else {
       const r = 'This combination of trade types is not supported.';
       if (message) return message.reply(r);
@@ -1457,6 +1473,23 @@ module.exports = {
           const reqDef = levelers.find(l => l.id === requestedId) || { name: requestedId, emoji: '' };
           global.tradeSessions.delete(sessionId);
           return global.safeUpdate(interaction, { content: `Trade completed: **${offeredQty > 1 ? offeredQty + 'x ' : ''}${offDef.emoji} ${offDef.name}** ↔ **${requestedQty > 1 ? requestedQty + 'x ' : ''}${reqDef.emoji} ${reqDef.name}**.`, embeds: [], components: [] });
+        }
+
+        if (session.type === 'beli_for_beli') {
+          if ((initiator.balance || 0) < session.offeredBeli) {
+            global.tradeSessions.delete(sessionId);
+            return global.safeUpdate(interaction, { content: 'Initiator no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+          }
+          if ((target.balance || 0) < session.requestedBeli) {
+            global.tradeSessions.delete(sessionId);
+            return global.safeUpdate(interaction, { content: 'Target no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+          }
+          initiator.balance = (initiator.balance || 0) - session.offeredBeli + session.requestedBeli;
+          target.balance = (target.balance || 0) - session.requestedBeli + session.offeredBeli;
+          await initiator.save();
+          await target.save();
+          global.tradeSessions.delete(sessionId);
+          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.offeredBeli.toLocaleString()} ↔ ¥${session.requestedBeli.toLocaleString()}.`, embeds: [], components: [] });
         }
 
         } catch (err) {

@@ -46,6 +46,21 @@ const FACTIONS = [...new Set(
   allCards.map(c => normalizeFaculty(c.faculty)).filter(Boolean)
 )].sort();
 
+const FACTION_EMOJI = {
+  'Strawhat Pirates': '🏴‍☠️',
+  'Boroque Works': '🦋',
+  'Roger Pirates': '💀',
+  'Kozuki Family': '🌸',
+  'Red-Haired Pirates': '🔴',
+  'Blackbeard Pirates': '🌑',
+  'Marines': '⚓',
+  'Sun Pirates': '☀️',
+  'Cross Guild': '💰',
+  'Buggy Pirates': '🤡',
+  'Giant Warrior Pirates': '⚔️',
+  'Island of Rare Animals': '🦁',
+};
+
 const TOTAL_CARDS = allCards.length;
 
 // Ships and artifacts always go to the end
@@ -132,10 +147,11 @@ function perPage(session) {
 }
 
 function buildTitle(session) {
-  if (session.view === 'main') return 'Main binder';
-  if (session.view === 'character') return `${session.filterName} binder`;
-  if (session.view === 'faction') return `${session.filterName} binder`;
-  return 'Binder';
+  const prefix = session.viewingAs ? `${session.viewingAs}'s ` : '';
+  if (session.view === 'main') return `${prefix}Main binder`;
+  if (session.view === 'character') return `${prefix}${session.filterName} binder`;
+  if (session.view === 'faction') return `${prefix}${session.filterName} binder`;
+  return `${prefix}Binder`;
 }
 
 function buildFooter(session) {
@@ -185,7 +201,11 @@ function buildComponents(session) {
     .setPlaceholder('Filter by faction...')
     .addOptions(
       { label: 'Main binder (all owned)', value: '__main__' },
-      ...FACTIONS.map(f => ({ label: f, value: f }))
+      ...FACTIONS.map(f => {
+        const opt = { label: f, value: f };
+        if (FACTION_EMOJI[f]) opt.emoji = FACTION_EMOJI[f];
+        return opt;
+      })
     );
 
   // Current grid value for placeholder
@@ -256,7 +276,20 @@ module.exports = {
       return interaction.reply({ content: reply, ephemeral: true });
     }
 
-    const cards = buildMainCards(user, 'latest');
+    // Allow viewing another user's binder: op binder @user [query...]
+    let binderUser = user;
+    let viewingAs = null;
+    if (message && args && args.length && /^<@!?\d+>$/.test(args[0])) {
+      const targetId = args[0].replace(/[<@!>]/g, '');
+      const targetDbUser = await User.findOne({ userId: targetId });
+      if (targetDbUser) {
+        binderUser = targetDbUser;
+        viewingAs = `<@${targetId}>`;
+        args = args.slice(1);
+      }
+    }
+
+    const cards = buildMainCards(binderUser, 'latest');
     if (!cards.length) {
       const reply = "You don't own any cards yet. Use `/pull` or `op pull` to get started!";
       if (message) return message.reply(reply);
@@ -265,7 +298,7 @@ module.exports = {
 
     const session = {
       userId, view: 'main', filterName: 'Main', allCards: cards, page: 0,
-      gridCols: DEFAULT_COLS, gridRows: DEFAULT_ROWS, user
+      gridCols: DEFAULT_COLS, gridRows: DEFAULT_ROWS, user: binderUser, viewingAs
     };
     setSession(userId, session);
 
@@ -276,14 +309,14 @@ module.exports = {
         f.toLowerCase().includes(query) || query.includes(f.toLowerCase())
       );
       if (matchedFaction) {
-        const factionCards = buildFactionCards(matchedFaction, user);
+        const factionCards = buildFactionCards(matchedFaction, binderUser);
         if (factionCards.length) {
           session.view = 'faction';
           session.filterName = matchedFaction;
           session.allCards = factionCards;
         }
       } else {
-        const charCards = buildCharacterCards(query, user);
+        const charCards = buildCharacterCards(query, binderUser);
         if (charCards.length) {
           const displayName =
             charCards.find(c => !isSpecial(c.cardDef))?.cardDef.character

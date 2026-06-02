@@ -13,6 +13,13 @@ function formatTimeLeft(ms) {
   return `${hours}h ${minutes}m ${seconds}s`;
 }
 
+function formatLootTime(ms) {
+  if (ms <= 0) return 'Available!';
+  const minutes = Math.floor(ms / (1000 * 60));
+  const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${minutes}m ${seconds}s`;
+}
+
 module.exports = {
   name: 'timers',
   description: 'View all global and user timers',
@@ -45,9 +52,9 @@ module.exports = {
       `Daily: ${formatTimeLeft(dailyTime)}`,
       `Rob: ${formatTimeLeft(robTime)}`,
       `Trivia: ${formatTimeLeft(triviaTime)}`,
-      `Loot: ${formatTimeLeft(lootTime)}`,
       `Vote: ${formatTimeLeft(voteTime)}`,
       `Gamble: ${formatTimeLeft(gambleTime)}`,
+      `Loot: ${formatLootTime(lootTime)}`,
     ].join('\n');
 
     const embed = new EmbedBuilder()

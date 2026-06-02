@@ -90,6 +90,8 @@ const UserSchema = new Schema({
   totalFishCaught: { type: Number, default: 0 },
   // casino gamble cooldown (1 hour after any game)
   gambleCooldownUntil: { type: Date, default: null },
+  // level break: characters whose full card set is owned (unlock extra leveling beyond max)
+  levelBreaks: { type: [String], default: [] },
 });
 
 // Debugging hooks: log writes/updates to isailProgress to help trace resets

@@ -1018,15 +1018,20 @@ function buildCardEmbed(cardDef, userEntry, avatarUrl, user) {
   if (exactEntry) {
     const { getMaxLevelForRank: _getMaxLvl } = require('../utils/starLevel');
     const _maxLevel = _getMaxLvl(cardDef.rank);
-    const _isAtMax = lvl >= _maxLevel;
-    descLines.push(`**Level:** ${lvl}${_isAtMax ? ' (max)' : (typeof exactEntry.xp === 'number' ? ` (xp: ${exactEntry.xp})` : '')}`);
+    const _hasLvlBreak = user && Array.isArray(user.levelBreaks) && user.levelBreaks.includes(cardDef.character);
+    const _beyondMax = _hasLvlBreak && lvl > _maxLevel;
+    const LB_EMOJI = '<:MAXstarlevel:1505618736516825180>';
+    const _isAtMax = !_beyondMax && lvl >= _maxLevel;
+    descLines.push(`**Level:** ${_beyondMax ? LB_EMOJI + ' ' : ''}${lvl}${_isAtMax ? ' (max)' : (typeof exactEntry.xp === 'number' ? ` (xp: ${exactEntry.xp})` : '')}`);
   }
   descLines.push(`**Owned:** ${isOwned ? 'Yes' : 'No'}`);
   descLines.push(`**Rank:** ${cardDef.rank}`);
 
   const isFavN = user && Array.isArray(user.favoriteCards) && user.favoriteCards.includes(cardDef.id);
   const isWishN = user && Array.isArray(user.wishlistCards) && user.wishlistCards.includes(cardDef.id);
-  const normalTitle = showStar ? `${STAR_EMOJI} ${cardDef.character}` : `${cardDef.character}`;
+  const _lvlBreakTitle = exactEntry && user && Array.isArray(user.levelBreaks) && user.levelBreaks.includes(cardDef.character) && lvl > (() => { try { return require('../utils/starLevel').getMaxLevelForRank(cardDef.rank); } catch(e){ return 999; } })();
+  const LB_TITLE_EMOJI = '<:MAXstarlevel:1505618736516825180>';
+  const normalTitle = showStar ? `${STAR_EMOJI} ${cardDef.character}` : (_lvlBreakTitle ? `${LB_TITLE_EMOJI} ${cardDef.character}` : `${cardDef.character}`);
   const embed = new EmbedBuilder()
     .setColor(color)
     .setTitle(normalTitle)
