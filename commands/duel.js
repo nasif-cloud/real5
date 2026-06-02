@@ -34,7 +34,7 @@ const {
   getConfusionChance,
   getProneMultiplier,
   getDrunkChance,
-  applyBleedOnEnergyUse,
+  applyBleedOnAttack,
   removeStatusTypes,
   hasTruesight,
   consumeTruesight,
@@ -1078,8 +1078,6 @@ async function buildRecommendedCardSelect(pickerUserId, rankRestriction) {
     const star = c.userEntry?.starLevel || 0;
     const description = `${c.def.rank || '?'} | Lv.${lv} S${star}`.slice(0, 100);
     const option = { label, value: String(c.def.id).slice(0, 100), description };
-    const emojiMatch = c.def.emoji && c.def.emoji.match(/<a?:([^:]+):(\d+)>/);
-    if (emojiMatch) option.emoji = { name: emojiMatch[1], id: emojiMatch[2] };
     return option;
   });
   return new ActionRowBuilder().addComponents(
@@ -1134,7 +1132,12 @@ async function startStratDraft(pending, interaction) {
   const embed = new EmbedBuilder()
     .setColor('#FFFFFF')
     .setTitle(draftTitle)
-    .setDescription(`Players pick a card one at a time.\n\n**${nextName}'s turn to pick.**\n\n**${pending.discordUser1.username}'s picks:**\nNone\n\n**${pending.discordUser2.username}'s picks:**\nNone${rankNote}`);
+    .addFields(
+      { name: 'Next pick', value: `**${nextName}**`, inline: false },
+      { name: `${pending.discordUser1.username} — Picks`, value: 'None', inline: true },
+      { name: `${pending.discordUser2.username} — Picks`, value: 'None', inline: true }
+    );
+  if (rankNote) embed.addFields({ name: 'Restrictions', value: rankNote.trim(), inline: false });
 
   const buttonRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -1227,7 +1230,10 @@ async function startStratDraft(pending, interaction) {
 // Shared helper: launch the battle once all 6 draft picks are complete
 async function _startDraftBattle(draft, interaction) {
   const pending = draft.pending;
-  const startingPlayer = pending.p1Speed >= pending.p2Speed ? 'player1' : 'player2';
+  // Determine starting player by highest speed among drafted cards (player1 vs player2)
+  const p1MaxSpeed = (draft.picks.player1 || []).reduce((m, c) => Math.max(m, (c.scaled && c.scaled.speed) || (c.def && c.def.speed) || 0), 0);
+  const p2MaxSpeed = (draft.picks.player2 || []).reduce((m, c) => Math.max(m, (c.scaled && c.scaled.speed) || (c.def && c.def.speed) || 0), 0);
+  const startingPlayer = p1MaxSpeed >= p2MaxSpeed ? 'player1' : 'player2';
   const rewardsAllowedMap = {};
   const p1User = await User.findOne({ userId: pending.player1Id });
   const p2User = await User.findOne({ userId: pending.player2Id });
@@ -1306,12 +1312,17 @@ async function handleStratModalSubmit(interaction) {
   const rankNote = draft.rankRestriction ? `\n\n-# ${draft.rankRestriction} rank cards only` : '';
   const nextPicker = draft.currentPick < draft.pickOrder.length ? draft.pickOrder[draft.currentPick] : null;
   const nextName = nextPicker ? (nextPicker === 'player1' ? draft.pending.discordUser1.username : draft.pending.discordUser2.username) : null;
-  const p1Names = draft.picks.player1.map(c => `${c.def.emoji || ''} ${c.def.character}`).join('\n') || 'None';
-  const p2Names = draft.picks.player2.map(c => `${c.def.emoji || ''} ${c.def.character}`).join('\n') || 'None';
+  const p1Names = draft.picks.player1.map(c => `${c.def.character}`).join('\n') || 'None';
+  const p2Names = draft.picks.player2.map(c => `${c.def.character}`).join('\n') || 'None';
   const embed = new EmbedBuilder()
     .setColor('#FFFFFF')
     .setTitle(draftTitle)
-    .setDescription(`Players pick a card one at a time.\n\n**${nextName ? `${nextName}'s turn to pick.` : 'Draft complete.'}**\n\n**${draft.pending.discordUser1.username}'s picks:**\n${p1Names}\n\n**${draft.pending.discordUser2.username}'s picks:**\n${p2Names}${rankNote}`);
+    .addFields(
+      { name: 'Next pick', value: `${nextName ? `**${nextName}'s turn to pick.**` : '**Draft complete.**'}`, inline: false },
+      { name: `${draft.pending.discordUser1.username} — Picks`, value: p1Names, inline: true },
+      { name: `${draft.pending.discordUser2.username} — Picks`, value: p2Names, inline: true }
+    );
+  if (rankNote) embed.addFields({ name: 'Restrictions', value: rankNote.trim(), inline: false });
 
   if (!nextPicker) {
     stratDrafts.delete(msgId);
@@ -1390,12 +1401,17 @@ async function handleStratPick(interaction) {
   const rankNote = draft.rankRestriction ? `\n\n-# ${draft.rankRestriction} rank cards only` : '';
   const nextPicker = draft.currentPick < draft.pickOrder.length ? draft.pickOrder[draft.currentPick] : null;
   const nextName = nextPicker ? (nextPicker === 'player1' ? draft.pending.discordUser1.username : draft.pending.discordUser2.username) : null;
-  const p1Names = draft.picks.player1.map(c => `${c.def.emoji || ''} ${c.def.character}`).join('\n') || 'None';
-  const p2Names = draft.picks.player2.map(c => `${c.def.emoji || ''} ${c.def.character}`).join('\n') || 'None';
+  const p1Names = draft.picks.player1.map(c => `${c.def.character}`).join('\n') || 'None';
+  const p2Names = draft.picks.player2.map(c => `${c.def.character}`).join('\n') || 'None';
   const embed = new EmbedBuilder()
     .setColor('#FFFFFF')
     .setTitle(draftTitle)
-    .setDescription(`Players pick a card one at a time.\n\n**${nextName ? `${nextName}'s turn to pick.` : 'Draft complete.'}**\n\n**${draft.pending.discordUser1.username}'s picks:**\n${p1Names}\n\n**${draft.pending.discordUser2.username}'s picks:**\n${p2Names}${rankNote}`);
+    .addFields(
+      { name: 'Next pick', value: `${nextName ? `**${nextName}'s turn to pick.` : '**Draft complete.**'}`, inline: false },
+      { name: `${draft.pending.discordUser1.username} — Picks`, value: p1Names, inline: true },
+      { name: `${draft.pending.discordUser2.username} — Picks`, value: p2Names, inline: true }
+    );
+  if (rankNote) embed.addFields({ name: 'Restrictions', value: rankNote.trim(), inline: false });
 
   if (!nextPicker) {
     stratDrafts.delete(msgId);
@@ -2075,17 +2091,17 @@ module.exports = {
         }
       }
 
-      // Apply energy cost and bleed once per action
+        // Apply energy cost and bleed once per action
       if (action === 'attack') {
         if (card.energy < 1) return interaction.reply({ content: 'Not enough energy.', ephemeral: true });
         card.energy -= 1;
         card.turnsUntilRecharge = 2;
-        try { const bleedLogsLocal = applyBleedOnEnergyUse(card, 1); if (bleedLogsLocal && bleedLogsLocal.length) bleedLogsLocal.forEach(l => logs.push(l)); } catch (e) {}
+        try { const bleedLogsLocal = applyBleedOnAttack(card); if (bleedLogsLocal && bleedLogsLocal.length) bleedLogsLocal.forEach(l => logs.push(l)); } catch (e) {}
       } else if (action === 'special') {
         if (card.energy < 3) return interaction.reply({ content: 'Not enough energy.', ephemeral: true });
         card.energy -= 3;
         card.turnsUntilRecharge = 2;
-        try { const bleedLogsLocal = applyBleedOnEnergyUse(card, 3); if (bleedLogsLocal && bleedLogsLocal.length) bleedLogsLocal.forEach(l => logs.push(l)); } catch (e) {}
+        try { const bleedLogsLocal = applyBleedOnAttack(card); if (bleedLogsLocal && bleedLogsLocal.length) bleedLogsLocal.forEach(l => logs.push(l)); } catch (e) {}
       }
 
       // Perform damage for each target
@@ -2276,7 +2292,7 @@ module.exports = {
         if (act === 'attack') {
           if (card.energy < 1) return interaction.reply({ content: 'Not enough energy for attack.', ephemeral: true });
           card.energy -= 1;
-          try { const bleedLocal = applyBleedOnEnergyUse(card, 1); if (bleedLocal && bleedLocal.length) bleedLocal.forEach(l => logs.push(l)); } catch (e) {}
+          try { const bleedLocal = applyBleedOnAttack(card); if (bleedLocal && bleedLocal.length) bleedLocal.forEach(l => logs.push(l)); } catch (e) {}
         } else if (act === 'special') {
           const { isSpecialAttackUnlocked: _duelSpecCheck } = require('../utils/starLevel');
           if (!_duelSpecCheck(card.userEntry?.starLevel)) {
@@ -2284,7 +2300,7 @@ module.exports = {
           }
           if (card.energy < 3) return interaction.reply({ content: 'Special attack requires 3 energy.', ephemeral: true });
           card.energy -= 3;
-          try { const bleedLocal = applyBleedOnEnergyUse(card, 3); if (bleedLocal && bleedLocal.length) bleedLocal.forEach(l => logs.push(l)); } catch (e) {}
+          try { const bleedLocal = applyBleedOnAttack(card); if (bleedLocal && bleedLocal.length) bleedLocal.forEach(l => logs.push(l)); } catch (e) {}
         }
 
         card.turnsUntilRecharge = 2;

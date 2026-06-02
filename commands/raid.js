@@ -7,6 +7,7 @@ const Crew  = require('../models/Crew');
 const { getCardById, searchCards }  = require('../utils/cards');
 const { resolveStats }              = require('../utils/statResolver');
 const { getDamageMultiplier }       = require('../utils/attributeSystem');
+const statusManager = require('../src/battle/statusManager');
 const {
   calculateUserDamage,
   hasStatusLock,
@@ -16,8 +17,9 @@ const {
   getAttackModifier,
   getDefenseMultiplier,
   getConfusionChance,
-  applyBleedOnEnergyUse,
-} = require('../src/battle/statusManager');
+  applyBleedOnAttack,
+} = statusManager;
+const STATUS_EMOJIS = statusManager.STATUS_EMOJIS;
 const {
   RANK_MAX_LEVEL,
   isSpecialAttackUnlocked,
@@ -328,11 +330,19 @@ function buildBattleEmbed(state) {
     const val    = p.card.alive
       ? `${hpBar(p.card.currentHP, p.card.maxHP)}\nLv. ${p.entry?.level ?? 1} | ${energyBar(p.card.energy)}`
       : `**KO'd**\n${hpBar(0, p.card.maxHP)}`;
-    embed.addFields({
-      name:  `${isTurn ? '▶ ' : ''}${d.emoji || ''} ${p.username} — ${d.character}`.trim(),
-      value: val,
-      inline: true,
-    });
+    // build up to 3 unique status emojis
+    const statusList = Array.isArray(p.card.status) ? p.card.status : [];
+    const uniqueStatuses = [];
+    for (const st of statusList) {
+      if (!uniqueStatuses.find(u => u.type === st.type)) uniqueStatuses.push(st);
+      if (uniqueStatuses.length >= 3) break;
+    }
+    const statusEmojis = uniqueStatuses.map(st => {
+      const emoji = STATUS_EMOJIS[st.type] || '';
+      return st.stacks && st.stacks > 1 ? `${emoji}x${st.stacks}` : emoji;
+    }).join(' ').trim();
+    const name = `${isTurn ? '▶ ' : ''}${d.emoji || ''} ${statusEmojis} ${p.username} — ${d.character}`.trim();
+    embed.addFields({ name, value: val, inline: true });
   }
 
   if (state.lastAction) {
@@ -596,9 +606,11 @@ function executePlayerAttack(card, action, boss, allPlayerCards) {
   card.energy = Math.max(0, card.energy - cost);
   card.turnsUntilRecharge = 2;
 
-  // ── Bleed on energy use ───────────────────────────────────────────────────
-  const bleedLogs = applyBleedOnEnergyUse(card, cost);
-  if (bleedLogs.length) logs.push(...bleedLogs);
+  // ── Bleed tick when the card initiates an action
+  try {
+    const bleedLogs = applyBleedOnAttack(card);
+    if (bleedLogs && bleedLogs.length) logs.push(...bleedLogs);
+  } catch (e) {}
 
   // ── Status lock (stun / freeze / dissattack) ──────────────────────────────
   if (hasStatusLock(card)) {

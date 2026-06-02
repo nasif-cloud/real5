@@ -33,8 +33,24 @@ effects.bleed = {
   applyEffect({ target, def, dur, origDur, addEffectToTarget }) {
     const amount = def.effectAmount ?? 3;
     addEffectToTarget(target, 'bleed', dur, { amount });
-    // Intentionally no start-of-turn damage/log — bleed is applied on energy use
+    // Bleed now applies damage each time a unit takes an action/turn.
+    // The effect stores `amount` on the status object and the onStartOfTurn
+    // handler below consumes one tick of bleed and applies damage.
     return [];
+  }
+  ,
+  onStartOfTurn(entity, status, logs, handleKO) {
+    const amount = status.amount ?? 3;
+    entity.currentHP = Math.max(0, (entity.currentHP || 0) - amount);
+    logs.push(`${entity.def?.character || entity.rank || 'Entity'} suffers bleed for -${amount} HP!`);
+    const ko = handleKO(entity);
+    if (ko) logs.push(ko);
+    if (status.remaining !== Infinity) status.remaining = Math.max(0, status.remaining - 1);
+    if (status.remaining <= 0) {
+      logs.push(`${entity.def?.character || entity.rank || 'Entity'} is no longer bleeding!`);
+      return false;
+    }
+    return status.remaining > 0 || status.remaining === Infinity;
   }
 };
 

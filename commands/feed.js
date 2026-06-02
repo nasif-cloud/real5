@@ -177,7 +177,21 @@ module.exports = {
       let totalXp = 0;
       let consumed = 0;
       const consumedLines = [];
+
+      const maxLevel = getMaxLevelForRank(card.rank);
+      const currentXp = Number(ownedCard.xp) || 0;
+      const currentLevel = Number(ownedCard.level) || 1;
+      if (currentLevel >= maxLevel) {
+        const reply = `${card.character} is already at max level.`;
+        if (message) return message.reply(reply);
+        return interaction.reply({ content: reply, flags: 64 });
+      }
+
+      // XP needed to reach max level (discrete 100 XP per level)
+      let xpNeeded = ((maxLevel - currentLevel) * 100) - currentXp;
+
       for (const def of defsToUse) {
+        if (xpNeeded <= 0) break;
         const it = user.items.find(i => i.itemId === def.id && i.quantity > 0);
         if (!it) continue;
         const qty = it.quantity;
@@ -189,11 +203,26 @@ module.exports = {
           else xpPer = Math.max(...cardAttrs.map(a => Number(def.xp[a] || 0)));
         } else xpPer = Number(def.xp || 0);
         if (!xpPer) continue;
-        totalXp += xpPer * qty;
-        consumed += qty;
-        consumedLines.push(`${def.emoji} ${qty}x ${def.name} (+${xpPer * qty} XP)`);
-        // remove items
-        it.quantity = 0;
+
+        const maxPossible = xpPer * qty;
+        if (maxPossible < xpNeeded) {
+          // consume all items of this type
+          totalXp += maxPossible;
+          consumed += qty;
+          consumedLines.push(`${def.emoji} ${qty}x ${def.name} (+${maxPossible} XP)`);
+          it.quantity = 0;
+          xpNeeded -= maxPossible;
+        } else {
+          // only consume as many as needed to reach max level
+          const neededQty = Math.min(qty, Math.ceil(xpNeeded / xpPer));
+          const gained = xpPer * neededQty;
+          totalXp += gained;
+          consumed += neededQty;
+          consumedLines.push(`${def.emoji} ${neededQty}x ${def.name} (+${gained} XP)`);
+          it.quantity = Math.max(0, it.quantity - neededQty);
+          xpNeeded -= gained;
+          break; // we've reached or exceeded the needed XP
+        }
       }
       if (consumed === 0) {
         const reply = `You have no matching levelers to feed to ${card.character}.`;
@@ -202,11 +231,8 @@ module.exports = {
       }
 
       // Apply XP
-      const currentXp = Number(ownedCard.xp) || 0;
-      const currentLevel = Number(ownedCard.level) || 1;
       const total = currentXp + totalXp;
       const levelsGained = Math.floor(total / 100);
-      const maxLevel = getMaxLevelForRank(card.rank);
       ownedCard.level = Math.min(maxLevel, currentLevel + levelsGained);
       ownedCard.xp = ownedCard.level >= maxLevel ? 0 : total % 100;
 

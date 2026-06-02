@@ -137,7 +137,7 @@ const {
   getDefenseMultiplier,
   getProneMultiplier,
   getDrunkChance,
-  applyBleedOnEnergyUse,
+  applyBleedOnAttack,
   getConfusionChance,
   hasAttackDisabled,
   removeStatusTypes,
@@ -2058,10 +2058,9 @@ module.exports = {
             state.embedImage = normalizeGifUrl(card.def.special_attack.gif);
           }
         }
-        // Apply bleed if present when energy is spent
+        // Apply bleed tick when the card initiates an action
         try {
-          const energySpent = act === 'special' ? 3 : (act === 'attack' ? 1 : 0);
-          const bleedLogs = applyBleedOnEnergyUse(card, energySpent);
+          const bleedLogs = applyBleedOnAttack(card);
           bleedLogs.forEach(l => appendLog(state, l));
         } catch (e) {}
         card.turnsUntilRecharge = 2;
@@ -2387,8 +2386,7 @@ module.exports = {
           }
         }
         try {
-          const energySpent = act === 'special' ? 3 : (act === 'attack' ? 1 : 0);
-          const bleedLogs = applyBleedOnEnergyUse(card, energySpent);
+          const bleedLogs = applyBleedOnAttack(card);
           bleedLogs.forEach(l => appendLog(state, l));
         } catch (e) {}
 
@@ -2520,10 +2518,9 @@ module.exports = {
           state.embedImage = normalizeGifUrl(card.def.special_attack.gif);
         }
       }
-      // Apply bleed if present when energy is spent
+      // Apply bleed tick when the card initiates an action
       try {
-        const energySpent = act === 'special' ? 3 : (act === 'attack' ? 1 : 0);
-        const bleedLogs = applyBleedOnEnergyUse(card, energySpent);
+        const bleedLogs = applyBleedOnAttack(card);
         bleedLogs.forEach(l => appendLog(state, l));
       } catch (e) {}
 

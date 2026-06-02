@@ -143,6 +143,13 @@ module.exports = {
       return interaction.reply({ content: reply, ephemeral: true });
     }
 
+    // Disallow star upgrades for artifacts and ships
+    if (cardDef.artifact || cardDef.ship) {
+      const reply = `You cannot change star levels for artifacts or ships.`;
+      if (message) return message.channel.send(reply);
+      return interaction.reply({ content: reply, ephemeral: true });
+    }
+
     const ownedEntry = (user.ownedCards || []).find(e => e.cardId === cardDef.id);
     if (!ownedEntry) {
       const reply = `You don't own **${cardDef.character}**.`;
@@ -204,6 +211,12 @@ module.exports = {
     if (!cardDef) {
       if (global && typeof global.safeUpdate === 'function') return global.safeUpdate(interaction, { content: 'Card not found.', embeds: [], components: [] });
       return global.safeUpdate(interaction, { content: 'Card not found.', embeds: [], components: [] });
+    }
+
+    // Disallow star upgrades for artifacts and ships
+    if (cardDef.artifact || cardDef.ship) {
+      if (global && typeof global.safeUpdate === 'function') return global.safeUpdate(interaction, { content: 'You cannot change star levels for artifacts or ships.', embeds: [], components: [] });
+      return global.safeUpdate(interaction, { content: 'You cannot change star levels for artifacts or ships.', embeds: [], components: [] });
     }
 
     const ownedEntry = (user.ownedCards || []).find(e => e.cardId === cardId);

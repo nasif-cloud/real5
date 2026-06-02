@@ -152,10 +152,6 @@ function makeSortMenu(userId) {
       .setCustomId(`collection_sort_select:${userId}`)
       .setPlaceholder('Choose sort / filter option...')
       .addOptions([
-        { label: 'Strongest to weakest', value: 'strongest-weakest' },
-        { label: 'Weakest to strongest', value: 'weakest-strongest' },
-        { label: 'Highest level to lowest', value: 'highest-level' },
-        { label: 'Lowest level to highest', value: 'lowest-level' },
         { label: 'Only DEX', value: 'dex-only' },
         { label: 'Only STR', value: 'str-only' },
         { label: 'Only QCK', value: 'qck-only' },
@@ -163,7 +159,8 @@ function makeSortMenu(userId) {
         { label: 'Only INT', value: 'int-only' },
         { label: 'Only BASE', value: 'base-only' },
         { label: 'Only Ships', value: 'ships-only' },
-        { label: 'Only Artifacts', value: 'artifacts-only' }
+        { label: 'Only Artifacts', value: 'artifacts-only' },
+        { label: 'Highest level to lowest', value: 'highest-level' }
       ])
   );
 }

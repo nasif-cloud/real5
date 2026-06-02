@@ -29,6 +29,9 @@ const ATTRIBUTE_RANDOM_EMOJI = {
   PSY: '<:psyrandom:1492293855700062258>'
 };
 
+// Fallback emoji for BASE-attribute cards when no explicit emoji provided
+const BASE_FALLBACK_EMOJI = '<:BASE:1510322504194064404>';
+
 const OLD_RANDOM_EMOJI_TOKENS = new Set([
   '<:randomenemy:1491916913960423645>',
   '<:randomenemygreen:1491937401860259982>',
@@ -261,7 +264,15 @@ function flattenCards(groupedData) {
         if (card.emoji) {
           flatCard.emoji = card.emoji;
         } else if (card.attribute && !isArtifact) {
-          flatCard.emoji = getAttributeEmoji(card);
+          // For BASE attribute cards provide a global fallback so embeds always
+          // show a sensible icon even when data authors omit an emoji.
+          if (card.attribute === 'BASE') flatCard.emoji = BASE_FALLBACK_EMOJI;
+          else flatCard.emoji = getAttributeEmoji(card);
+        }
+        // Normalize emoji string and ensure special cases like Dorry/Broggy retain icons
+        if (flatCard.emoji && typeof flatCard.emoji === 'string') flatCard.emoji = flatCard.emoji.trim();
+        if ((!flatCard.emoji || flatCard.emoji === '•') && /dorry|broggy/i.test(character)) {
+          flatCard.emoji = (card.emoji && String(card.emoji).trim()) || (card.attribute === 'BASE' ? BASE_FALLBACK_EMOJI : getAttributeEmoji(card));
         }
         if (card.boost) flatCard.boost = card.boost;
         if (card.artifact) flatCard.artifact = card.artifact;

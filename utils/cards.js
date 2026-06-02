@@ -1387,6 +1387,7 @@ module.exports = {
   getShipById,
   updateShipBalance,
   formatCardId,
+  normalizeCardId,
   consumeShipCola,
   applyXpToEquippedArtifact,
 };

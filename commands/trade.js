@@ -3,6 +3,9 @@ const User = require('../models/User');
 const { getCardById, formatCardId } = require('../utils/cards');
 const { levelers } = require('../data/levelers');
 
+// Toggle: when true, permit any combination of assets to be traded.
+const ALLOW_ANY_TRADE = true;
+
 // Local item display mapping (kept in sync with `commands/inventory.js`)
 const ITEM_DISPLAY_NAMES = {
   red_shard: 'Red Shard',
@@ -93,6 +96,11 @@ function cardHasArtifactEquipped(user, cardId) {
   });
 }
 
+function cardIsFavorited(user, cardId) {
+  if (!user || !Array.isArray(user.favoriteCards) || !cardId) return false;
+  return user.favoriteCards.includes(cardId);
+}
+
 // Simple in-memory session map for pending trades
 if (!global.tradeSessions) global.tradeSessions = new Map();
 
@@ -140,7 +148,7 @@ module.exports = {
     function findCardByAcronym(query) {
       const q = String(query).toLowerCase();
       // Exact acronym match first
-      const exact = allCards.filter(c => !c.artifact && !c.ship && !c.boost && getAcronym(c.character || '') === q);
+      const exact = allCards.filter(c => getAcronym(c.character || '') === q);
       if (exact.length === 1) return exact[0];
       // If multiple exact matches, prefer non-ship/artifact (already filtered) — return first
       if (exact.length > 1) return exact[0];
@@ -337,12 +345,17 @@ module.exports = {
             if (message) return message.reply(r);
             return interaction.reply({ content: r, ephemeral: true });
           }
-          if ((initiator.team || []).includes(it.id)) {
+          if (!ALLOW_ANY_TRADE && (initiator.team || []).includes(it.id)) {
             const r = 'You must remove the offered card from your team before trading it.';
             if (message) return message.reply(r);
             return interaction.reply({ content: r, ephemeral: true });
           }
-          if (cardHasArtifactEquipped(initiator, it.id)) {
+          if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(it.id)) {
+            const r = 'You must remove the offered card from your favorites before trading it.';
+            if (message) return message.reply(r);
+            return interaction.reply({ content: r, ephemeral: true });
+          }
+          if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, it.id)) {
             const r = 'You must unequip any artifact attached to the offered card before trading it.';
             if (message) return message.reply(r);
             return interaction.reply({ content: r, ephemeral: true });
@@ -382,12 +395,17 @@ module.exports = {
             if (message) return message.reply(r);
             return interaction.reply({ content: r, ephemeral: true });
           }
-          if ((target.team || []).includes(it.id)) {
+          if (!ALLOW_ANY_TRADE && (target.team || []).includes(it.id)) {
             const r = 'Target must remove the requested card from their team before trading.';
             if (message) return message.reply(r);
             return interaction.reply({ content: r, ephemeral: true });
           }
-          if (cardHasArtifactEquipped(target, it.id)) {
+          if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(it.id)) {
+            const r = 'Target must remove the requested card from their favorites before trading.';
+            if (message) return message.reply(r);
+            return interaction.reply({ content: r, ephemeral: true });
+          }
+          if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(target, it.id)) {
             const r = 'Target must unequip any artifact attached to the requested card before trading.';
             if (message) return message.reply(r);
             return interaction.reply({ content: r, ephemeral: true });
@@ -473,22 +491,42 @@ module.exports = {
         return interaction.reply({ content: r, ephemeral: true });
       }
       // Prevent trading cards that are on teams
-      if ((initiator.team || []).includes(offered.id)) {
+      if (!ALLOW_ANY_TRADE && (initiator.team || []).includes(offered.id)) {
         const r = 'You must remove the offered card from your team before trading it.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
       }
-      if ((target.team || []).includes(requested.id)) {
+      if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(offered.id)) {
+        const r = 'You must remove the offered card from your favorites before trading it.';
+        if (message) return message.reply(r);
+        return interaction.reply({ content: r, ephemeral: true });
+      }
+      if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(offered.id)) {
+        const r = 'You must remove the offered card from your favorites before trading it.';
+        if (message) return message.reply(r);
+        return interaction.reply({ content: r, ephemeral: true });
+      }
+      if (!ALLOW_ANY_TRADE && (target.team || []).includes(requested.id)) {
         const r = 'Target must remove the requested card from their team before trading.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
       }
-      if (cardHasArtifactEquipped(target, requested.id)) {
+      if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(requested.id)) {
+        const r = 'Target must remove the requested card from their favorites before trading.';
+        if (message) return message.reply(r);
+        return interaction.reply({ content: r, ephemeral: true });
+      }
+      if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(requested.id)) {
+        const r = 'Target must remove the requested card from their favorites before trading.';
+        if (message) return message.reply(r);
+        return interaction.reply({ content: r, ephemeral: true });
+      }
+      if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(target, requested.id)) {
         const r = 'Target must unequip any artifact attached to this card before trading.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
       }
-      if (cardHasArtifactEquipped(initiator, offered.id)) {
+      if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, offered.id)) {
         const r = 'You must unequip any artifact attached to this card before trading.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
@@ -531,7 +569,7 @@ module.exports = {
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
       }
-      if ((target.team || []).includes(requested.id)) {
+      if (!ALLOW_ANY_TRADE && (target.team || []).includes(requested.id)) {
         const r = 'Target must remove the requested card from their team before trading.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
@@ -553,12 +591,12 @@ module.exports = {
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
       }
-      if ((initiator.team || []).includes(offered.id)) {
+      if (!ALLOW_ANY_TRADE && (initiator.team || []).includes(offered.id)) {
         const r = 'You must remove the offered card from your team before trading it.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
       }
-      if (cardHasArtifactEquipped(initiator, offered.id)) {
+      if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, offered.id)) {
         const r = 'You must unequip any artifact attached to this card before trading.';
         if (message) return message.reply(r);
         return interaction.reply({ content: r, ephemeral: true });
@@ -880,11 +918,15 @@ module.exports = {
                 global.tradeSessions.delete(sessionId);
                 return global.safeUpdate(interaction, { content: 'Either user no longer owns the required card. Trade cancelled.', embeds: [], components: [] });
               }
-              if ((initiator.team || []).includes(it.id)) {
+              if (!ALLOW_ANY_TRADE && (initiator.team || []).includes(it.id)) {
                 global.tradeSessions.delete(sessionId);
                 return global.safeUpdate(interaction, { content: 'Offered card is on a team. Trade cancelled.', embeds: [], components: [] });
               }
-              if (cardHasArtifactEquipped(initiator, it.id)) {
+              if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(it.id)) {
+                global.tradeSessions.delete(sessionId);
+                return global.safeUpdate(interaction, { content: 'Offered card is favorited. Trade cancelled.', embeds: [], components: [] });
+              }
+              if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, it.id)) {
                 global.tradeSessions.delete(sessionId);
                 return global.safeUpdate(interaction, { content: 'Offered card has an artifact equipped. Trade cancelled.', embeds: [], components: [] });
               }
@@ -905,11 +947,15 @@ module.exports = {
                 global.tradeSessions.delete(sessionId);
                 return global.safeUpdate(interaction, { content: 'Target no longer owns required card. Trade cancelled.', embeds: [], components: [] });
               }
-              if ((target.team || []).includes(it.id)) {
+              if (!ALLOW_ANY_TRADE && (target.team || []).includes(it.id)) {
                 global.tradeSessions.delete(sessionId);
                 return global.safeUpdate(interaction, { content: 'Requested card is on a team. Trade cancelled.', embeds: [], components: [] });
               }
-              if (cardHasArtifactEquipped(target, it.id)) {
+              if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(it.id)) {
+                global.tradeSessions.delete(sessionId);
+                return global.safeUpdate(interaction, { content: 'Requested card is favorited. Trade cancelled.', embeds: [], components: [] });
+              }
+              if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(target, it.id)) {
                 global.tradeSessions.delete(sessionId);
                 return global.safeUpdate(interaction, { content: 'Requested card has an artifact equipped. Trade cancelled.', embeds: [], components: [] });
               }
@@ -1071,13 +1117,21 @@ module.exports = {
           }
 
           // prevent trading if artifacts have been equipped since proposal
-          if (cardHasArtifactEquipped(initiator, session.offered.cardId)) {
+          if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, session.offered.cardId)) {
             global.tradeSessions.delete(sessionId);
             return global.safeUpdate(interaction, { content: 'Trade cancelled: Offered card has an artifact equipped. Unequip it first.', embeds: [], components: [] });
           }
-          if (cardHasArtifactEquipped(target, session.requested.cardId)) {
+          if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(session.offered.cardId)) {
+            global.tradeSessions.delete(sessionId);
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Offered card is favorited. Unequip from favorites first.', embeds: [], components: [] });
+          }
+          if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(target, session.requested.cardId)) {
             global.tradeSessions.delete(sessionId);
             return global.safeUpdate(interaction, { content: 'Trade cancelled: Requested card has an artifact equipped. Target must unequip it first.', embeds: [], components: [] });
+          }
+          if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(session.requested.cardId)) {
+            global.tradeSessions.delete(sessionId);
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Requested card is favorited by target. They must remove it from favorites first.', embeds: [], components: [] });
           }
 
           // perform transfers: remove entries
@@ -1186,7 +1240,11 @@ module.exports = {
 
           // transfer card
           // prevent trading if seller's card has an artifact equipped
-          if (cardHasArtifactEquipped(seller, session.requested.cardId)) {
+          if (!ALLOW_ANY_TRADE && (seller.favoriteCards || []).includes(session.requested.cardId)) {
+            global.tradeSessions.delete(sessionId);
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Seller has favorited that card. Remove it from favorites first.', embeds: [], components: [] });
+          }
+          if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(seller, session.requested.cardId)) {
             global.tradeSessions.delete(sessionId);
             return global.safeUpdate(interaction, { content: 'Trade cancelled: Seller has an artifact equipped to that card. Unequip first.', embeds: [], components: [] });
           }
@@ -1224,7 +1282,11 @@ module.exports = {
             global.tradeSessions.delete(sessionId);
             return global.safeUpdate(interaction, { content: 'Seller no longer owns the card. Trade cancelled.', embeds: [], components: [] });
           }
-          if (cardHasArtifactEquipped(seller, session.offered.cardId)) {
+          if (!ALLOW_ANY_TRADE && (seller.favoriteCards || []).includes(session.offered.cardId)) {
+            global.tradeSessions.delete(sessionId);
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Card is favorited. Remove it from favorites first.', embeds: [], components: [] });
+          }
+          if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(seller, session.offered.cardId)) {
             global.tradeSessions.delete(sessionId);
             return global.safeUpdate(interaction, { content: 'Trade cancelled: Card has an artifact equipped. Unequip first.', embeds: [], components: [] });
           }

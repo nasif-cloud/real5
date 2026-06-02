@@ -45,6 +45,7 @@ module.exports = {
       `Daily: ${formatTimeLeft(dailyTime)}`,
       `Rob: ${formatTimeLeft(robTime)}`,
       `Trivia: ${formatTimeLeft(triviaTime)}`,
+      `Loot: ${formatTimeLeft(lootTime)}`,
       `Vote: ${formatTimeLeft(voteTime)}`,
       `Gamble: ${formatTimeLeft(gambleTime)}`,
     ].join('\n');

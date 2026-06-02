@@ -441,6 +441,28 @@ function applyBleedOnEnergyUse(entity, energySpent) {
   return logs;
 }
 
+// Bleed: damage applied once per action/turn when a unit initiates an attack.
+// This provides a single tick of bleed (default 3) regardless of energy cost.
+function applyBleedOnAttack(entity) {
+  const logs = [];
+  if (!entity || !entity.status) return logs;
+  const bleed = entity.status.find(s => s.type === 'bleed');
+  if (!bleed) return logs;
+  const amount = bleed.amount ?? 3;
+  entity.currentHP = Math.max(0, (entity.currentHP || 0) - amount);
+  logs.push(`${entity.def?.character || entity.rank || 'Entity'} takes -${amount} HP from bleed!`);
+  if (bleed.remaining !== Infinity) {
+    bleed.remaining = Math.max(0, bleed.remaining - 1);
+    if (bleed.remaining <= 0) {
+      entity.status = entity.status.filter(s => s.type !== 'bleed');
+      logs.push(`${entity.def?.character || entity.rank || 'Entity'} is no longer bleeding!`);
+    }
+  }
+  const ko = _handleKO(entity);
+  if (ko) logs.push(ko);
+  return logs;
+}
+
 module.exports = {
   STATUS_EMOJIS,
   addStatus,
@@ -456,6 +478,7 @@ module.exports = {
   getProneMultiplier,
   getDrunkChance,
   applyBleedOnEnergyUse,
+  applyBleedOnAttack,
   removeStatusTypes,
   hasTruesight,
   consumeTruesight,
