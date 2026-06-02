@@ -739,6 +739,19 @@ function buildPullEmbed(card, username, avatarUrl, pityText, duplicateInfo, user
     // Prefer an explicit artifact thumbnail when the card is an artifact.
     if (card.artifact && artifactThumbnails && artifactThumbnails[card.rank]) {
       embed.setThumbnail(artifactThumbnails[card.rank]);
+    } else if (cardAttrs[0] === 'BASE') {
+      // For BASE attribute cards prefer the rank badge rather than the BASE
+      // attribute emoji so pulls show the card's rank visually.
+      const rankBadge = rankData[card.rank] && rankData[card.rank].badge;
+      if (rankBadge) {
+        embed.setThumbnail(rankBadge);
+      } else {
+        const emojiThumbnail = getEmojiImageUrl(card.emoji);
+        if (emojiThumbnail) embed.setThumbnail(emojiThumbnail);
+        else if (iconVal && iconVal.startsWith && iconVal.startsWith('http')) {
+          try { embed.setThumbnail(normalizeGifUrl(iconVal)); } catch (e) { embed.setThumbnail(iconVal); }
+        }
+      }
     } else {
       const emojiThumbnail = getEmojiImageUrl(card.emoji);
       if (emojiThumbnail) {
@@ -1291,25 +1304,28 @@ function normalizeEffectValue(value, fallback) {
 }
 
 function getEffectDescription(effectType, duration, isSelf = false, effectAmount = null, effectChance = null, isMultiTarget = false) {
+  // Normalize legacy spellings (e.g., 'defenceup') to canonical keys
+  let et = (effectType || '').toString().toLowerCase();
+  if (et.startsWith('defence')) et = et.replace('defence', 'defense');
   const isPermanent = duration === -1;
   const durationText = isPermanent ? '' : `${duration} turn${duration > 1 ? 's' : ''}`;
   const targetLabel = isSelf ? 'own' : `opponent${isMultiTarget ? 's' : ''}'s`;
   const targetWord = isSelf ? 'target' : `opponent${isMultiTarget ? 's' : ''}`;
   const amount = (effectAmount !== null && effectAmount !== undefined)
-    ? normalizeEffectValue(effectAmount, effectType === 'regen' ? 10 : 12)
-    : (['attackup', 'attackdown', 'defenseup', 'defensedown'].includes(effectType) ? 12 : (effectType === 'regen' ? 10 : null));
+    ? normalizeEffectValue(effectAmount, et === 'regen' ? 10 : 12)
+    : (['attackup', 'attackdown', 'defenseup', 'defensedown'].includes(et) ? 12 : (et === 'regen' ? 10 : null));
   const chance = (effectChance !== null && effectChance !== undefined)
     ? normalizeEffectValue(effectChance ?? effectAmount, 50)
     : null;
-  const amountText = ['attackup', 'attackdown', 'defenseup', 'defensedown'].includes(effectType)
+  const amountText = ['attackup', 'attackdown', 'defenseup', 'defensedown'].includes(et)
     ? (amount !== null ? ` ${amount}%` : '')
-    : effectType === 'regen'
+    : et === 'regen'
       ? (amount !== null ? ` (${amount}%)` : '')
-      : effectType === 'confusion'
+      : et === 'confusion'
         ? (chance !== null ? ` (${chance}% chance)` : '')
-        : effectType === 'drunk'
+        : et === 'drunk'
           ? (chance !== null ? ` (${chance}% wrong target chance)` : '')
-          : effectType === 'bleed' || effectType === 'cut'
+          : et === 'bleed' || et === 'cut'
             ? (amount !== null ? ` (${amount} damage)` : '')
             : '';
 

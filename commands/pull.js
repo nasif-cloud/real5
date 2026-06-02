@@ -332,6 +332,16 @@ module.exports = {
 
     user.pullsRemaining -= 1;
     user.totalPulls = (user.totalPulls || 0) + 1;
+    // Check for level-break unlocks now that the new card is in the user's collection
+    try {
+      const { checkAndGrantLevelBreaks, sendLevelBreakDM } = require('../utils/levelBreak');
+      const newBreaks = checkAndGrantLevelBreaks(user);
+      if (newBreaks && newBreaks.length && global.client) {
+        sendLevelBreakDM(global.client, userId, newBreaks).catch(() => {});
+      }
+    } catch (e) {
+      console.error('Level break check after pull failed', e);
+    }
     await user.save();
 
     // Check achievements after changes

@@ -866,7 +866,7 @@ module.exports = {
 
     if (key === 'trade_cancel') {
       global.tradeSessions.delete(sessionId);
-      return global.safeUpdate(interaction, { content: 'Trade declined.', embeds: [], components: [] });
+      return global.safeUpdate(interaction, { content: 'Trade declined.', components: [] });
     }
 
     // Accept flow
@@ -876,7 +876,7 @@ module.exports = {
       const target = await User.findOne({ userId: session.targetId });
       if (!initiator || !target) {
         global.tradeSessions.delete(sessionId);
-        return global.safeUpdate(interaction, { content: 'One of the users no longer has an account. Trade cancelled.', embeds: [], components: [] });
+        return global.safeUpdate(interaction, { content: 'One of the users no longer has an account. Trade cancelled.', components: [] });
       }
 
       try {
@@ -890,11 +890,11 @@ module.exports = {
 
           if ((initiator.balance || 0) < offeredBeli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
           if ((target.balance || 0) < requestedBeli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Target no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Target no longer has enough Beli. Trade cancelled.', components: [] });
           }
 
           // recompute shard totals if not present
@@ -915,14 +915,14 @@ module.exports = {
             const have = findItemCount(initiator.items || [], sid);
             if (have < cnt) {
               global.tradeSessions.delete(sessionId);
-              return global.safeUpdate(interaction, { content: `<@${session.initiatorId}> lacks required shards. Trade cancelled.`, embeds: [], components: [] });
+              return global.safeUpdate(interaction, { content: `<@${session.initiatorId}> lacks required shards. Trade cancelled.`, components: [] });
             }
           }
           for (const [sid, cnt] of Object.entries(requestedShards)) {
             const have = findItemCount(target.items || [], sid);
             if (have < cnt) {
               global.tradeSessions.delete(sessionId);
-              return global.safeUpdate(interaction, { content: `<@${session.targetId}> lacks required shards. Trade cancelled.`, embeds: [], components: [] });
+              return global.safeUpdate(interaction, { content: `<@${session.targetId}> lacks required shards. Trade cancelled.`, components: [] });
             }
           }
 
@@ -932,19 +932,19 @@ module.exports = {
               const idx = (initiator.ownedCards || []).findIndex(e => e.cardId === it.id);
               if (idx === -1) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Either user no longer owns the required card. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Either user no longer owns the required card. Trade cancelled.', components: [] });
               }
               if (!ALLOW_ANY_TRADE && (initiator.team || []).includes(it.id)) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Offered card is on a team. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Offered card is on a team. Trade cancelled.', components: [] });
               }
               if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(it.id)) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Offered card is favorited. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Offered card is favorited. Trade cancelled.', components: [] });
               }
               if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, it.id)) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Offered card has an artifact equipped. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Offered card has an artifact equipped. Trade cancelled.', components: [] });
               }
             }
             if (it.kind === 'leveler') {
@@ -952,7 +952,7 @@ module.exports = {
               const itemHave = (initiator.items || []).find(i => i.itemId === it.id && (i.quantity || 0) >= qtyNeed);
               if (!itemHave) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: `You no longer have ${qtyNeed}x ${it.def?.name || it.id}. Trade cancelled.`, embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: `You no longer have ${qtyNeed}x ${it.def?.name || it.id}. Trade cancelled.`, components: [] });
               }
             }
           }
@@ -961,19 +961,19 @@ module.exports = {
               const idx = (target.ownedCards || []).findIndex(e => e.cardId === it.id);
               if (idx === -1) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Target no longer owns required card. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Target no longer owns required card. Trade cancelled.', components: [] });
               }
               if (!ALLOW_ANY_TRADE && (target.team || []).includes(it.id)) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Requested card is on a team. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Requested card is on a team. Trade cancelled.', components: [] });
               }
               if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(it.id)) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Requested card is favorited. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Requested card is favorited. Trade cancelled.', components: [] });
               }
               if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(target, it.id)) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: 'Requested card has an artifact equipped. Trade cancelled.', embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: 'Requested card has an artifact equipped. Trade cancelled.', components: [] });
               }
             }
             if (it.kind === 'leveler') {
@@ -981,7 +981,7 @@ module.exports = {
               const itemHave = (target.items || []).find(i => i.itemId === it.id && (i.quantity || 0) >= qtyNeed);
               if (!itemHave) {
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: `Target no longer has ${qtyNeed}x ${it.def?.name || it.id}. Trade cancelled.`, embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: `Target no longer has ${qtyNeed}x ${it.def?.name || it.id}. Trade cancelled.`, components: [] });
               }
             }
           }
@@ -1095,7 +1095,7 @@ module.exports = {
           const leftStr = disp(offeredListLocal) || 'None';
           const rightStr = disp(requestedListLocal) || 'None';
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ${leftStr} ↔ ${rightStr}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ${leftStr} ↔ ${rightStr}.`, components: [] });
         }
         if (session.type === 'card_for_card') {
           // verify ownership still holds
@@ -1103,7 +1103,7 @@ module.exports = {
           const requestedEntryIndex = (target.ownedCards || []).findIndex(e => e.cardId === session.requested.cardId);
           if (offeredEntryIndex === -1 || requestedEntryIndex === -1) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Either user no longer owns the required card. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Either user no longer owns the required card. Trade cancelled.', components: [] });
           }
 
           // verify both parties still have required shards (if any)
@@ -1118,7 +1118,7 @@ module.exports = {
               const sname = ITEM_DISPLAY_NAMES[offeredShardId] || offeredShardId;
               const semoji = ITEM_DISPLAY_EMOJIS[offeredShardId] || '';
               global.tradeSessions.delete(sessionId);
-              return global.safeUpdate(interaction, { content: `Trade cancelled: <@${session.initiatorId}> lacks required shards (${semoji} ${sname} x${offeredShardCount}).`, embeds: [], components: [] });
+              return global.safeUpdate(interaction, { content: `Trade cancelled: <@${session.initiatorId}> lacks required shards (${semoji} ${sname} x${offeredShardCount}).`, components: [] });
             }
           }
 
@@ -1128,26 +1128,26 @@ module.exports = {
               const sname = ITEM_DISPLAY_NAMES[requestedShardId] || requestedShardId;
               const semoji = ITEM_DISPLAY_EMOJIS[requestedShardId] || '';
                 global.tradeSessions.delete(sessionId);
-                return global.safeUpdate(interaction, { content: `Trade cancelled: <@${session.targetId}> lacks required shards (${semoji} ${sname} x${requestedShardCount}).`, embeds: [], components: [] });
+                return global.safeUpdate(interaction, { content: `Trade cancelled: <@${session.targetId}> lacks required shards (${semoji} ${sname} x${requestedShardCount}).`, components: [] });
             }
           }
 
           // prevent trading if artifacts have been equipped since proposal
           if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(initiator, session.offered.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Offered card has an artifact equipped. Unequip it first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Offered card has an artifact equipped. Unequip it first.', components: [] });
           }
           if (!ALLOW_ANY_TRADE && (initiator.favoriteCards || []).includes(session.offered.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Offered card is favorited. Unequip from favorites first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Offered card is favorited. Unequip from favorites first.', components: [] });
           }
           if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(target, session.requested.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Requested card has an artifact equipped. Target must unequip it first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Requested card has an artifact equipped. Target must unequip it first.', components: [] });
           }
           if (!ALLOW_ANY_TRADE && (target.favoriteCards || []).includes(session.requested.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Requested card is favorited by target. They must remove it from favorites first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Requested card is favorited by target. They must remove it from favorites first.', components: [] });
           }
 
           // perform transfers: remove entries
@@ -1210,7 +1210,7 @@ module.exports = {
           if (shardParts.length) completeMsg += ` Shards exchanged: ${shardParts.join(' | ')}.`;
 
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: completeMsg, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: completeMsg, components: [] });
         }
 
         if (session.type === 'beli_for_card') {
@@ -1219,7 +1219,7 @@ module.exports = {
           const seller = target;
           if ((buyer.balance || 0) < session.beli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
 
           const shardId = session.shardReq?.shardId;
@@ -1230,7 +1230,7 @@ module.exports = {
               const sname = ITEM_DISPLAY_NAMES[shardId] || shardId;
               const semoji = ITEM_DISPLAY_EMOJIS[shardId] || '';
               global.tradeSessions.delete(sessionId);
-              return global.safeUpdate(interaction, { content: `Buyer lacks required shards (${semoji} ${sname} x${shardCount}). Trade cancelled.`, embeds: [], components: [] });
+              return global.safeUpdate(interaction, { content: `Buyer lacks required shards (${semoji} ${sname} x${shardCount}). Trade cancelled.`, components: [] });
             }
           }
 
@@ -1238,7 +1238,7 @@ module.exports = {
           const requestedIndex = (seller.ownedCards || []).findIndex(e => e.cardId === session.requested.cardId);
           if (requestedIndex === -1) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Seller no longer owns the requested card. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Seller no longer owns the requested card. Trade cancelled.', components: [] });
           }
 
           // perform transfers: buyer pays seller, shards move, card moves
@@ -1258,11 +1258,11 @@ module.exports = {
           // prevent trading if seller's card has an artifact equipped
           if (!ALLOW_ANY_TRADE && (seller.favoriteCards || []).includes(session.requested.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Seller has favorited that card. Remove it from favorites first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Seller has favorited that card. Remove it from favorites first.', components: [] });
           }
           if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(seller, session.requested.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Seller has an artifact equipped to that card. Unequip first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Seller has an artifact equipped to that card. Unequip first.', components: [] });
           }
 
           const requestedEntry = seller.ownedCards.splice(requestedIndex, 1)[0];
@@ -1281,7 +1281,7 @@ module.exports = {
           const requestedCard = getCardById(session.requested.cardId) || {};
           const reqName = requestedCard.ship ? `${requestedCard.character} (ship)` : `${requestedCard.emoji || ''} ${requestedCard.character}`;
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.beli.toLocaleString()} and ${shardPart}exchanged for ${reqName}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.beli.toLocaleString()} and ${shardPart}exchanged for ${reqName}.`, components: [] });
         }
 
         if (session.type === 'card_for_beli') {
@@ -1291,20 +1291,20 @@ module.exports = {
           const beli = session.requested.beli;
           if ((buyer.balance || 0) < beli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
           const cardIndex = (seller.ownedCards || []).findIndex(e => e.cardId === session.offered.cardId);
           if (cardIndex === -1) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Seller no longer owns the card. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Seller no longer owns the card. Trade cancelled.', components: [] });
           }
           if (!ALLOW_ANY_TRADE && (seller.favoriteCards || []).includes(session.offered.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Card is favorited. Remove it from favorites first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Card is favorited. Remove it from favorites first.', components: [] });
           }
           if (!ALLOW_ANY_TRADE && cardHasArtifactEquipped(seller, session.offered.cardId)) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Trade cancelled: Card has an artifact equipped. Unequip first.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Trade cancelled: Card has an artifact equipped. Unequip first.', components: [] });
           }
           const cardEntry = seller.ownedCards.splice(cardIndex, 1)[0];
           buyer.balance = (buyer.balance || 0) - beli;
@@ -1314,7 +1314,7 @@ module.exports = {
           await target.save();
           const soldCard = getCardById(session.offered.cardId) || {};
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ${soldCard.emoji || ''} **${soldCard.character || 'card'}** sold for ¥${beli.toLocaleString()}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ${soldCard.emoji || ''} **${soldCard.character || 'card'}** sold for ¥${beli.toLocaleString()}.`, components: [] });
         }
 
         if (session.type === 'beli_for_leveler') {
@@ -1323,12 +1323,12 @@ module.exports = {
           const levelerId = session.requested.levelerId;
           if ((initiator.balance || 0) < session.beli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
           const sellerItem = (target.items || []).find(i => i.itemId === levelerId);
           if (!sellerItem || (sellerItem.quantity || 0) < qty) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: `Seller no longer has ${qty}x of that leveler. Trade cancelled.`, embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: `Seller no longer has ${qty}x of that leveler. Trade cancelled.`, components: [] });
           }
           initiator.balance = (initiator.balance || 0) - session.beli;
           target.balance = (target.balance || 0) + session.beli;
@@ -1342,7 +1342,7 @@ module.exports = {
           await target.save();
           const levDef = levelers.find(l => l.id === levelerId) || { name: levelerId, emoji: '' };
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.beli.toLocaleString()} for **${qty > 1 ? qty + 'x ' : ''}${levDef.emoji} ${levDef.name}**.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.beli.toLocaleString()} for **${qty > 1 ? qty + 'x ' : ''}${levDef.emoji} ${levDef.name}**.`, components: [] });
         }
 
         if (session.type === 'leveler_for_beli') {
@@ -1352,12 +1352,12 @@ module.exports = {
           const beli = session.requested.beli;
           if ((target.balance || 0) < beli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
           const sellerItem = (initiator.items || []).find(i => i.itemId === levelerId);
           if (!sellerItem || (sellerItem.quantity || 0) < qty) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: `Seller no longer has ${qty}x of that leveler. Trade cancelled.`, embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: `Seller no longer has ${qty}x of that leveler. Trade cancelled.`, components: [] });
           }
           sellerItem.quantity -= qty;
           if (sellerItem.quantity <= 0) initiator.items = initiator.items.filter(i => i.itemId !== levelerId);
@@ -1371,7 +1371,7 @@ module.exports = {
           await target.save();
           const levDef = levelers.find(l => l.id === levelerId) || { name: levelerId, emoji: '' };
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: **${qty > 1 ? qty + 'x ' : ''}${levDef.emoji} ${levDef.name}** sold for ¥${beli.toLocaleString()}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: **${qty > 1 ? qty + 'x ' : ''}${levDef.emoji} ${levDef.name}** sold for ¥${beli.toLocaleString()}.`, components: [] });
         }
 
         if (session.type === 'leveler_class_for_beli') {
@@ -1380,7 +1380,7 @@ module.exports = {
           const snapshot = session.snapshot || [];
           if ((target.balance || 0) < beli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
           // Verify and transfer all levelers
           const transferred = [];
@@ -1396,7 +1396,7 @@ module.exports = {
           }
           if (!transferred.length) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Seller no longer has any of those levelers. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Seller no longer has any of those levelers. Trade cancelled.', components: [] });
           }
           target.balance = (target.balance || 0) - beli;
           initiator.balance = (initiator.balance || 0) + beli;
@@ -1405,7 +1405,7 @@ module.exports = {
           await target.save();
           const listStr = transferred.map(e => `${e.emoji || ''} ${e.name} x${e.qty}`).join(', ');
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ${listStr} sold for ¥${beli.toLocaleString()}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ${listStr} sold for ¥${beli.toLocaleString()}.`, components: [] });
         }
 
         if (session.type === 'beli_for_leveler_class') {
@@ -1414,7 +1414,7 @@ module.exports = {
           const snapshot = session.snapshot || [];
           if ((initiator.balance || 0) < beli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Buyer no longer has enough Beli. Trade cancelled.', components: [] });
           }
           const transferred = [];
           for (const entry of snapshot) {
@@ -1429,7 +1429,7 @@ module.exports = {
           }
           if (!transferred.length) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Seller no longer has any of those levelers. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Seller no longer has any of those levelers. Trade cancelled.', components: [] });
           }
           initiator.balance = (initiator.balance || 0) - beli;
           target.balance = (target.balance || 0) + beli;
@@ -1438,7 +1438,7 @@ module.exports = {
           await target.save();
           const listStr = transferred.map(e => `${e.emoji || ''} ${e.name} x${e.qty}`).join(', ');
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ¥${beli.toLocaleString()} for ${listStr}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ¥${beli.toLocaleString()} for ${listStr}.`, components: [] });
         }
 
         if (session.type === 'leveler_for_leveler') {
@@ -1450,11 +1450,11 @@ module.exports = {
           const targItem = (target.items || []).find(i => i.itemId === requestedId);
           if (!initItem || (initItem.quantity || 0) < offeredQty) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: `<@${session.initiatorId}> no longer has enough of the offered leveler. Trade cancelled.`, embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: `<@${session.initiatorId}> no longer has enough of the offered leveler. Trade cancelled.`, components: [] });
           }
           if (!targItem || (targItem.quantity || 0) < requestedQty) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: `<@${session.targetId}> no longer has enough of the requested leveler. Trade cancelled.`, embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: `<@${session.targetId}> no longer has enough of the requested leveler. Trade cancelled.`, components: [] });
           }
           initItem.quantity -= offeredQty;
           if (initItem.quantity <= 0) initiator.items = initiator.items.filter(i => i.itemId !== offeredId);
@@ -1472,30 +1472,30 @@ module.exports = {
           const offDef = levelers.find(l => l.id === offeredId) || { name: offeredId, emoji: '' };
           const reqDef = levelers.find(l => l.id === requestedId) || { name: requestedId, emoji: '' };
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: **${offeredQty > 1 ? offeredQty + 'x ' : ''}${offDef.emoji} ${offDef.name}** ↔ **${requestedQty > 1 ? requestedQty + 'x ' : ''}${reqDef.emoji} ${reqDef.name}**.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: **${offeredQty > 1 ? offeredQty + 'x ' : ''}${offDef.emoji} ${offDef.name}** ↔ **${requestedQty > 1 ? requestedQty + 'x ' : ''}${reqDef.emoji} ${reqDef.name}**.`, components: [] });
         }
 
         if (session.type === 'beli_for_beli') {
           if ((initiator.balance || 0) < session.offeredBeli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Initiator no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Initiator no longer has enough Beli. Trade cancelled.', components: [] });
           }
           if ((target.balance || 0) < session.requestedBeli) {
             global.tradeSessions.delete(sessionId);
-            return global.safeUpdate(interaction, { content: 'Target no longer has enough Beli. Trade cancelled.', embeds: [], components: [] });
+            return global.safeUpdate(interaction, { content: 'Target no longer has enough Beli. Trade cancelled.', components: [] });
           }
           initiator.balance = (initiator.balance || 0) - session.offeredBeli + session.requestedBeli;
           target.balance = (target.balance || 0) - session.requestedBeli + session.offeredBeli;
           await initiator.save();
           await target.save();
           global.tradeSessions.delete(sessionId);
-          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.offeredBeli.toLocaleString()} ↔ ¥${session.requestedBeli.toLocaleString()}.`, embeds: [], components: [] });
+          return global.safeUpdate(interaction, { content: `Trade completed: ¥${session.offeredBeli.toLocaleString()} ↔ ¥${session.requestedBeli.toLocaleString()}.`, components: [] });
         }
 
         } catch (err) {
         console.error('Trade accept failed:', err);
         global.tradeSessions.delete(sessionId);
-        return global.safeUpdate(interaction, { content: 'Trade failed due to an error. Check logs.', embeds: [], components: [] });
+        return global.safeUpdate(interaction, { content: 'Trade failed due to an error. Check logs.', components: [] });
       }
     }
   }

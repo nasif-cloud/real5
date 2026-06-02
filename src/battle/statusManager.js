@@ -154,6 +154,9 @@ function applyCardEffect(attacker, target, context = {}) {
   const logs = [];
   if (!attacker || !attacker.def || !attacker.def.effect) return logs;
   const def = attacker.def;
+  // normalize legacy spelling (e.g., 'defenceup') to canonical keys used by handlers
+  let eff = def.effect ? String(def.effect).toLowerCase() : null;
+  if (eff && eff.startsWith('defence')) eff = eff.replace('defence', 'defense');
   
   // Check if target is Gorosei - if so, they are immune to all status conditions
   const checkGoroseiImmunity = (entity) => {
@@ -219,19 +222,19 @@ function applyCardEffect(attacker, target, context = {}) {
   }
   
   // Store original duration for message display
-  const origDur = def.effectDuration ?? (def.effect === 'doomed' ? 3 : 1);
+  const origDur = def.effectDuration ?? (eff === 'doomed' ? 3 : 1);
   // If duration is 0 or -1, effect is permanent (use Infinity internally)
   let dur = origDur === 0 || origDur === -1 ? Infinity : origDur;
-  if (def.effect === 'freeze' || def.effect === 'hungry') {
+  if (eff === 'freeze' || eff === 'hungry') {
     dur = Infinity;
   }
 
   const selfEffects = ['truesight', 'undead'];
-  const applyTo = def.effect === 'team_stun'
+  const applyTo = eff === 'team_stun'
     ? resolvedTarget
     : (defAllish && Array.isArray(resolvedTarget))
       ? resolvedTarget
-      : (def.itself || selfEffects.includes(def.effect))
+      : (def.itself || selfEffects.includes(eff))
         ? attacker
         : resolvedTarget;
 
@@ -239,7 +242,7 @@ function applyCardEffect(attacker, target, context = {}) {
   // turns they remain active, without additional multipliers.
 
   const statusMessage = () => {
-    if (def.effect === 'freeze' || def.effect === 'hungry') return ` (permanent)`;
+    if (eff === 'freeze' || eff === 'hungry') return ` (permanent)`;
     if (origDur === 0 || origDur === -1) return ` (permanent)`;
     return ` for ${origDur} turn${origDur > 1 ? 's' : ''}`;
   };
@@ -257,7 +260,7 @@ function applyCardEffect(attacker, target, context = {}) {
     }
   };
 
-  const effectHandler = statusEffects[def.effect];
+  const effectHandler = statusEffects[eff];
   if (effectHandler && typeof effectHandler.applyEffect === 'function' && effectHandler.applyEffect.length === 1) {
     const effectLogs = effectHandler.applyEffect({ target: applyTo, def, dur, origDur, addEffectToTarget, statusTargetName, statusMessage });
     if (Array.isArray(effectLogs)) {
@@ -268,7 +271,7 @@ function applyCardEffect(attacker, target, context = {}) {
     return logs;
   }
 
-  switch (def.effect) {
+  switch (eff) {
     case 'stun':
       addEffectToTarget(applyTo, 'stun', dur);
       logs.push(`${statusTargetName(applyTo)} is stunned and can't move${statusMessage()}!`);

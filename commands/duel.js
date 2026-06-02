@@ -1336,8 +1336,8 @@ async function handleStratModalSubmit(interaction) {
   const rankNote = draft.rankRestriction ? `\n\n-# ${draft.rankRestriction} rank cards only` : '';
   const nextPicker = draft.currentPick < draft.pickOrder.length ? draft.pickOrder[draft.currentPick] : null;
   const nextName = nextPicker ? (nextPicker === 'player1' ? draft.pending.discordUser1.username : draft.pending.discordUser2.username) : null;
-  const p1Names = draft.picks.player1.map(c => `${c.def.character}`).join('\n') || 'None';
-  const p2Names = draft.picks.player2.map(c => `${c.def.character}`).join('\n') || 'None';
+  const p1Names = draft.picks.player1.map(c => `${c.def.emoji ? c.def.emoji + ' ' : ''}${c.def.character}`).join('\n') || 'None';
+  const p2Names = draft.picks.player2.map(c => `${c.def.emoji ? c.def.emoji + ' ' : ''}${c.def.character}`).join('\n') || 'None';
   const embed = new EmbedBuilder()
     .setColor('#FFFFFF')
     .setTitle(draftTitle)
@@ -1425,8 +1425,8 @@ async function handleStratPick(interaction) {
   const rankNote = draft.rankRestriction ? `\n\n-# ${draft.rankRestriction} rank cards only` : '';
   const nextPicker = draft.currentPick < draft.pickOrder.length ? draft.pickOrder[draft.currentPick] : null;
   const nextName = nextPicker ? (nextPicker === 'player1' ? draft.pending.discordUser1.username : draft.pending.discordUser2.username) : null;
-  const p1Names = draft.picks.player1.map(c => `${c.def.character}`).join('\n') || 'None';
-  const p2Names = draft.picks.player2.map(c => `${c.def.character}`).join('\n') || 'None';
+  const p1Names = draft.picks.player1.map(c => `${c.def.emoji ? c.def.emoji + ' ' : ''}${c.def.character}`).join('\n') || 'None';
+  const p2Names = draft.picks.player2.map(c => `${c.def.emoji ? c.def.emoji + ' ' : ''}${c.def.character}`).join('\n') || 'None';
   const embed = new EmbedBuilder()
     .setColor('#FFFFFF')
     .setTitle(draftTitle)
